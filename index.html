@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wordle Redux Part 2</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background-color: #f3f3f3;
+}
+
+.board {
+    margin: 20px auto;
+}
+
+.row {
+    margin-bottom: 8px;
+}
+
+.square {
+    display: inline-block;
+    width: 55px;
+    height: 55px;
+    line-height: 55px;
+    margin: 4px;
+    border: 2px solid #999;
+    background-color: white;
+    font-size: 28px;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.green {
+    background-color: #6aaa64;
+    color: white;
+}
+
+.yellow {
+    background-color: #c9b458;
+    color: white;
+}
+
+.gray {
+    background-color: #787c7e;
+    color: white;
+}
+
+.keyboard {
+    margin-top: 25px;
+}
+
+.key {
+    display: inline-block;
+    min-width: 35px;
+    padding: 12px;
+    margin: 3px;
+    border: 1px solid #999;
+    background-color: white;
+    font-weight: bold;
+}
+
+.keyboard-row {
+    margin-bottom: 8px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Wordle Redux Part 2</h1>
+<p>Hard-coded guesses: might, flood, stray. Answer: moody.</p>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+
+/* This function checks a guess against the answer */
+function checkGuess(guess, answer) {
+    var colors = ["gray", "gray", "gray", "gray", "gray"];
+    var answerLetters = answer.toUpperCase().split("");
+    var guessLetters = guess.toUpperCase().split("");
+    var i;
+    var place;
+
+    for (i = 0; i < 5; i++) {
+        if (guessLetters[i] === answerLetters[i]) {
+            colors[i] = "green";
+            answerLetters[i] = null;
+            guessLetters[i] = null;
+        }
+    }
+
+    for (i = 0; i < 5; i++) {
+        if (guessLetters[i] !== null) {
+            place = answerLetters.indexOf(guessLetters[i]);
+
+            if (place !== -1) {
+                colors[i] = "yellow";
+                answerLetters[place] = null;
+            }
+        }
+    }
+
+    return colors;
+}
+
+/* This function creates color information for the keyboard */
+function makeKeyboard(guessResults) {
+    var used = {};
+    var alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+
+    guessResults.forEach(function(item) {
+        item.word.split("").forEach(function(letter, index) {
+            var ch = letter.toUpperCase();
+            var color = item.colors[index];
+
+            if (used[ch] !== "green") {
+                if (color === "green") {
+                    used[ch] = "green";
+                } else if (color === "yellow" && used[ch] !== "green") {
+                    used[ch] = "yellow";
+                } else if (!used[ch]) {
+                    used[ch] = "gray";
+                }
+            }
+        });
+    });
+
+    return alphabet.map(function(letter) {
+        return {
+            letter: letter,
+            color: used[letter] || ""
+        };
+    });
+}
+
+/* This component creates one square */
+function Square(props) {
+    return (
+        <div className={"square " + props.color}>
+            {props.letter}
+        </div>
+    );
+}
+
+/* This component creates one row */
+function WordRow(props) {
+    return (
+        <div className="row">
+            {props.letters.map(function(item, index) {
+                return (
+                    <Square
+                        key={index}
+                        letter={item.letter}
+                        color={item.color}
+                    />
+                );
+            })}
+        </div>
+    );
+}
+
+/* This component creates the full Wordle board */
+function WordleBoard(props) {
+    return (
+        <div className="board">
+            <WordRow letters={props.rows[0]} />
+            <WordRow letters={props.rows[1]} />
+            <WordRow letters={props.rows[2]} />
+            <WordRow letters={props.rows[3]} />
+            <WordRow letters={props.rows[4]} />
+            <WordRow letters={props.rows[5]} />
+        </div>
+    );
+}
+
+/* This component creates one keyboard key */
+function Key(props) {
+    return (
+        <div className={"key " + props.color}>
+            {props.letter}
+        </div>
+    );
+}
+
+/* This component creates one keyboard row */
+function KeyboardRow(props) {
+    return (
+        <div className="keyboard-row">
+            {props.letters.map(function(item, index) {
+                return (
+                    <Key
+                        key={index}
+                        letter={item.letter}
+                        color={item.color}
+                    />
+                );
+            })}
+        </div>
+    );
+}
+
+/* This component creates the full keyboard */
+function Keyboard(props) {
+    return (
+        <div className="keyboard">
+            <KeyboardRow letters={props.keys.slice(0, 10)} />
+            <KeyboardRow letters={props.keys.slice(10, 19)} />
+            <KeyboardRow letters={props.keys.slice(19, 26)} />
+        </div>
+    );
+}
+
+/* This component creates the full page */
+function App() {
+    var answer = "MOODY";
+    var guesses = ["MIGHT", "FLOOD", "STRAY"];
+
+    var checkedGuesses = guesses.map(function(word) {
+        return {
+            word: word,
+            colors: checkGuess(word, answer)
+        };
+    });
+
+    var rows = checkedGuesses.map(function(item) {
+        return item.word.split("").map(function(letter, index) {
+            return {
+                letter: letter,
+                color: item.colors[index]
+            };
+        });
+    });
+
+    var emptyRow = [
+        { letter: "", color: "" },
+        { letter: "", color: "" },
+        { letter: "", color: "" },
+        { letter: "", color: "" },
+        { letter: "", color: "" }
+    ];
+
+    rows.push(emptyRow);
+    rows.push(emptyRow);
+    rows.push(emptyRow);
+
+    var keyboardLetters = makeKeyboard(checkedGuesses);
+
+    return (
+        <div>
+            <h2>Wordle Board</h2>
+            <WordleBoard rows={rows} />
+
+            <h2>On-Screen Keyboard</h2>
+            <Keyboard keys={keyboardLetters} />
+        </div>
+    );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+
+</script>
+
+</body>
+</html>
